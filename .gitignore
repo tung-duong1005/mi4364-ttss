@@ -1,0 +1,4 @@
+# File thực thi và file đối tượng sinh ra khi biên dịch
+*.exe
+*.o
+*.obj
