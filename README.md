@@ -6,7 +6,7 @@ Mã nguồn bài tập lớn tính toán tuần tự và song song bằng C.
 
 | Chương trình | Mô tả | Phương pháp |
 |---|---|---|
-| `vector/dot_product_sequential.c` | Tính tích vô hướng của hai vector | Tuần tự |
+| `vector/dot_product.c` | Tính tích vô hướng của hai vector | Tuần tự |
 
 ## 2. Cấu trúc thư mục
 
@@ -29,18 +29,11 @@ gcc --version
 
 Chạy các lệnh sau tại thư mục gốc của repo.
 
-### Tích vô hướng tuần tự
+### Tích vô hướng tuần tự/song song
 
 Biên dịch:
-
 ```powershell
-gcc -std=c11 -Wall -Wextra vector/dot_product_sequential.c -o vector/dot_product_sequential.exe
-```
-
-Chạy trên Windows PowerShell:
-
-```powershell
-.\vector\dot_product_sequential.exe
+gcc -std=c11 -Wall -Wextra vector/dot_product.c -o vector/dot_product
 ```
 
 ## 5. Dữ liệu và kết quả
@@ -48,10 +41,11 @@ Chạy trên Windows PowerShell:
 ### Cách cung cấp dữ liệu
 
 Hai vector được khai báo trực tiếp trong hàm `main` của file
-`vector/dot_product_sequential.c`.
+`vector/dot_product.c`.
 
 Để thử dữ liệu khác, sửa các phần tử của hai mảng `a` và `b`,
 sau đó biên dịch và chạy lại. Hai vector phải có cùng số phần tử.
+Với hàm tính song song, cần nhập cả tham số p - Số luồng thực thi
 
 ### Kết quả mong đợi
 
