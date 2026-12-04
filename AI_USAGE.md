@@ -37,3 +37,16 @@
 - **Chỉnh sửa của nhóm:** Minh yêu cầu chia lại để cả hai đều có phần viết mã và kiểm thử, dùng ký hiệu TV1 và TV2, bổ sung phần đọc chung và duyệt phương án lưu tài liệu riêng.
 - **Đánh giá:** Bản phân công nêu rõ mỗi người viết và kiểm thử phần nào, cùng những nội dung cả hai cần nắm trước khi ghép mã.
 - **Commit/issue liên quan:** [Thêm tài liệu phân công Huffman](https://github.com/tung-duong1005/mi4364-ttss/commit/ef9410160c2793424fd8170023832d75994a88c0).
+
+### 4
+
+- **Thời gian:** 04/12/2026
+- **Người sử dụng:** Đỗ Quang Minh
+- **Công cụ/mô hình:** GPT-6.2 Sol Medium
+- **Mục đích:** Dùng AI hỗ trợ chạy chương trình đo thời gian tích vô hướng do thành viên nhóm viết.
+- **Prompt hoặc tóm tắt prompt:** Review file đo thời gian, chạy chương trình và tổng hợp số đo cho bản tuần tự và bản OpenMP.
+- **Kết quả:** AI hỗ trợ biên dịch, chạy kiểm thử và đo lặp ở ba kích thước dữ liệu. Thu được 288 mẫu đo trên máy Apple M2.
+- **Phần đã sử dụng:** Bảng thời gian trung vị, hệ số tăng tốc và dữ liệu đo gốc.
+- **Chỉnh sửa của nhóm:** Thành viên nhóm viết chương trình đo thời gian. Minh yêu cầu chạy kiểm tra và lưu kết quả vào repo.
+- **Đánh giá:** Với 10 triệu phần tử, cấu hình 4 luồng cho thời gian tính thấp nhất trong các cấu hình đã thử, nhanh hơn bản tuần tự 3,43 lần.
+- **Commit/issue liên quan:** [Báo cáo benchmark tích vô hướng](https://github.com/tung-duong1005/mi4364-ttss/commit/9b5ecd6405559133fdd16387b2b15117b66534cf).
