@@ -7,6 +7,7 @@ double compute_dot_product_sequential(
 double compute_dot_product_parallel(
     const double a[], const double b[], size_t n, int p);
 
+#ifndef DOT_PRODUCT_NO_MAIN
 int main() {
     double a[] = {1.0, 2.0, 3.0};
     double b[] = {4.0, 5.0, 6.0};
@@ -17,6 +18,7 @@ int main() {
     printf("Tich vo huong song song: %.2f", result_par);
     return 0;
 }
+#endif
 
 /**
  * @brief Tính tích vô hướng của hai vector bằng phương pháp tuần tự.
