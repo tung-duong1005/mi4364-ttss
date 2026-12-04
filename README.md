@@ -11,6 +11,7 @@ Mã nguồn bài tập lớn tính toán tuần tự và song song bằng C.
 ## 2. Cấu trúc thư mục
 
 - `vector/`: mã nguồn các bài toán về vector.
+- [Phân công và tài liệu bài Huffman](huffman/PHAN_CONG.md)
 - `.gitignore`: cấu hình bỏ qua các file sinh ra khi biên dịch.
 - `README.md`: giới thiệu và hướng dẫn sử dụng.
 
