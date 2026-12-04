@@ -1,24 +1,6 @@
+#include <stddef.h>
 #include <stdio.h>
 #include <omp.h>
-
-double compute_dot_product_sequential(
-    const double a[], const double b[], size_t n);
-
-double compute_dot_product_parallel(
-    const double a[], const double b[], size_t n, int p);
-
-#ifndef DOT_PRODUCT_NO_MAIN
-int main() {
-    double a[] = {1.0, 2.0, 3.0};
-    double b[] = {4.0, 5.0, 6.0};
-    size_t n = sizeof(a) / sizeof(a[0]);
-    double result_seq = compute_dot_product_sequential(a, b, n);
-    double result_par = compute_dot_product_parallel(a, b, n, 3);
-    printf("Tich vo huong tuan tu: %.2f\n", result_seq);
-    printf("Tich vo huong song song: %.2f", result_par);
-    return 0;
-}
-#endif
 
 /**
  * @brief Tính tích vô hướng của hai vector bằng phương pháp tuần tự.
