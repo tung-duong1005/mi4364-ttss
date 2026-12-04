@@ -14,7 +14,7 @@
 
 ### 2
 
-- **Thời gian:** 02–04/12/2026
+- **Thời gian:** 04/12/2026
 - **Người sử dụng:** Đỗ Quang Minh
 - **Công cụ/mô hình:** GPT-6.2 Sol Medium
 - **Mục đích:** Kiểm tra hai hàm tích vô hướng có sẵn theo kế hoạch của nhóm.
