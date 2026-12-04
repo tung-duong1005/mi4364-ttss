@@ -24,3 +24,16 @@
 - **Chỉnh sửa của nhóm:** Nhóm xác định trước cách kiểm thử: tạo thư mục `test/` riêng, dùng dữ liệu nhỏ và kiểm tra cả hai hàm. Minh yêu cầu bổ sung các ca sau khi chạy ca mẫu.
 - **Đánh giá:** Bộ test kiểm tra được kết quả của từng hàm theo đáp án tính tay.
 - **Commit/issue liên quan:** [Ca đầu tiên](https://github.com/tung-duong1005/mi4364-ttss/commit/ff1eabb2a7dd5f61d5c8f5827ca44f9c097695df), [các ca bổ sung](https://github.com/tung-duong1005/mi4364-ttss/commit/7e9b598f725573ca3add71a0dcc885e2f50b779f).
+
+### 3
+
+- **Thời gian:** 04/12/2026
+- **Người sử dụng:** Đỗ Quang Minh
+- **Công cụ/mô hình:** GPT-6.2 Sol Medium
+- **Mục đích:** Lập bảng phân công bài Huffman cho hai thành viên và thống nhất phần lý thuyết cần đọc chung.
+- **Prompt hoặc tóm tắt prompt:** Đề xuất cách chia việc để TV1 và TV2 đều viết mã và kiểm thử, kèm lý thuyết chung và tài liệu tham khảo. Trình bày theo định dạng Markdown để lưu trên GitHub.
+- **Kết quả:** Có bảng phân công cho hai thành viên, danh sách các chủ đề cần đọc và 6 tài liệu tham khảo.
+- **Phần đã sử dụng:** Bản phân công trong `huffman/PHAN_CONG.md` và liên kết đến file này trong `README.md`.
+- **Chỉnh sửa của nhóm:** Minh yêu cầu chia lại để cả hai đều có phần viết mã và kiểm thử, dùng ký hiệu TV1 và TV2, bổ sung phần đọc chung và duyệt phương án lưu tài liệu riêng.
+- **Đánh giá:** Bản phân công nêu rõ mỗi người viết và kiểm thử phần nào, cùng những nội dung cả hai cần nắm trước khi ghép mã.
+- **Commit/issue liên quan:** [Thêm tài liệu phân công Huffman](https://github.com/tung-duong1005/mi4364-ttss/commit/ef9410160c2793424fd8170023832d75994a88c0).
