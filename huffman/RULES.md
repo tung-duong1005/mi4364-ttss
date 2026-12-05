@@ -77,7 +77,7 @@ bool decompress_file(const char *input_path, const char *output_path);
 1. **Quy ước nhánh:** Rẽ trái = bit `0`, rẽ phải = bit `1`.
 2. **Quy tắc đồng tần suất (Tie-breaking):** Khi so sánh 2 nút trong Min-Heap:
    * Ưu tiên `freq` nhỏ hơn.
-   * Nếu `freq` bằng nhau, ưu tiên nút có `order` (hoặc `symbol`) nhỏ hơn.
+   * Nếu `freq` bằng nhau, ưu tiên nút có `order` nhỏ hơn.
    * Nút lấy ra đầu tiên làm `left`, nút thứ hai làm `right`.
    * *Mục đích:* Đảm bảo lúc nén và lúc giải nén luôn dựng ra **cùng một cây Huffman duy nhất**.
 3. **File rỗng (`size == 0`):**
