@@ -50,3 +50,14 @@
 - **Chỉnh sửa của nhóm:** Thành viên nhóm viết chương trình đo thời gian. Minh yêu cầu chạy kiểm tra và lưu kết quả vào repo.
 - **Đánh giá:** Với 10 triệu phần tử, cấu hình 4 luồng cho thời gian tính thấp nhất trong các cấu hình đã thử, nhanh hơn bản tuần tự 3,43 lần.
 - **Commit/issue liên quan:** [Báo cáo benchmark tích vô hướng](https://github.com/tung-duong1005/mi4364-ttss/commit/9b5ecd6405559133fdd16387b2b15117b66534cf).
+
+### 5
+- **Thời gian:** 05/12/2026
+- **Người sử dụng:** Trương Tùng Dương
+- **Công cụ/mô hình:** Gemini 4 Hydrogen 
+- **Mục đích:** Dùng AI review hàm đếm song song tần suất xuất hiện
+- **Prompt hoặc tóm tắt prompt:** Review hàm song song này và đưa ra phản biện
+- **Kết quả:** Cần xử lý linh hoạt khi num_threads <= 0, cần kiểm tra trường hợp mảng freq truyền vào là NULL
+- **Phần đã sử dụng:** Thêm điều kiện kiểm tra mảng freq. Khi num_threads <= 0, dùng omp_get_max_threads()
+- **Đánh giá:** Chương trình sẽ an toàn hơn và tránh trường hợp hiểu sai kết quả khi người dùng nhập num_threads <=0
+- **Commit/issue liên quan:** [Thêm tính năng đếm tần suất kí tự bản tuần tự và song song](https://github.com/tung-duong1005/mi4364-ttss/commit/156c1843af99527d57f110ab10c0fee2f0147905).
