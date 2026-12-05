@@ -1,11 +1,11 @@
 # Phân công bài Huffman
 
-- TV1: Đỗ Quang Minh
-- TV2: Trương Tùng Dương
+- TV1: Trương Tùng Dương
+- TV2: Đỗ Quang Minh
 
 ## TV1 – Đếm tần suất và sinh mã Huffman
 
-- Viết hai hàm C đếm tần suất của 256 giá trị byte: một phiên bản tuần tự và một phiên bản song song dùng OpenMP. Bản song song dùng bảng đếm riêng cho mỗi luồng rồi cộng các bảng lại.
+- Viết hai hàm đếm tần suất của 256 giá trị byte: một phiên bản tuần tự và một phiên bản song song dùng OpenMP. Bản song song dùng bảng đếm riêng cho mỗi luồng rồi cộng các bảng lại.
 - Viết mã dựng cây Huffman từ bảng tần suất và sinh bảng mã cho từng byte. Quy định cách xử lý khi hai nút có cùng tần suất để bộ nén và bộ giải nén dựng được cùng một cây.
 - Bàn giao kiểu dữ liệu và chữ ký các hàm đếm, dựng cây và sinh mã để TV2 tích hợp. Viết test cho tần suất và mã Huffman với dữ liệu nhỏ có đáp án tính tay.
 - Viết script chạy thí nghiệm và tổng hợp thống kê. Ghi lại môi trường chạy, gồm CPU, hệ điều hành, trình biên dịch và số luồng. Dùng cùng bộ dữ liệu cho bản tuần tự và OpenMP, ghi riêng thời gian đếm và tổng thời gian nén, rồi vẽ biểu đồ so sánh.
@@ -13,7 +13,7 @@
 
 ## TV2 – Nén và giải nén Huffman
 
-- Viết mã C đọc và ghi file nhị phân, xử lý việc đóng gói mã Huffman vào byte và đọc lại từng bit. Định nghĩa phần đầu file nén để lưu số byte gốc và bảng tần suất dùng khi giải nén.
+- Viết mã đọc và ghi file nhị phân, xử lý việc đóng gói mã Huffman vào byte và đọc lại từng bit. Định nghĩa phần đầu file nén để lưu số byte gốc và bảng tần suất dùng khi giải nén.
 - Viết luồng nén và giải nén dùng các hàm của TV1. Thêm lựa chọn đếm tuần tự hoặc OpenMP khi nén và cho phép nhập số luồng.
 - Viết test nén rồi giải nén cho cả hai chế độ nén. So dữ liệu khôi phục với đầu vào theo từng byte, gồm file rỗng, file chỉ có một loại byte và file nhị phân.
 - Viết lệnh biên dịch, nén, giải nén và chạy test trong README. Bàn giao cách chạy hai chế độ nén và tập file dùng chung để TV1 đo thời gian.
