@@ -61,3 +61,13 @@
 - **Phần đã sử dụng:** Thêm điều kiện kiểm tra mảng freq. Khi num_threads <= 0, dùng omp_get_max_threads()
 - **Đánh giá:** Chương trình sẽ an toàn hơn và tránh trường hợp hiểu sai kết quả khi người dùng nhập num_threads <=0
 - **Commit/issue liên quan:** [Thêm tính năng đếm tần suất kí tự bản tuần tự và song song](https://github.com/tung-duong1005/mi4364-ttss/commit/156c1843af99527d57f110ab10c0fee2f0147905).
+- ### 6
+- **Thời gian:** 06/12/2026
+- **Người sử dụng:** Trương Tùng Dương
+- **Công cụ/mô hình:** Gemini 4 Hydrogen 
+- **Mục đích:** Dùng AI hỗ trợ viết comment cho hàm build_huffman_tree()
+- **Prompt hoặc tóm tắt prompt:** Viết comment cho hàm build_huffman_tree() tôi vừa viết
+- **Kết quả:** Comment chuẩn Doxygen
+- **Phần đã sử dụng:** Sử dụng comment do AI sinh
+- **Đánh giá:** đầy đủ mục đích của hàm, đầu vào, đầu ra và cách hàm xử lý 
+- **Commit/issue liên quan:** [Thêm hàm xây cây Huffman](https://github.com/tung-duong1005/mi4364-ttss/commit/8f56881d0b3e56d5d976098dabd162cfbdeec518).
