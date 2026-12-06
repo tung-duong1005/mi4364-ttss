@@ -5,7 +5,6 @@
 #include <string.h>
 #include <omp.h>
 
-#define ALPHABET_SIZE 256
 #define MAX_TREE_NODES 512
 
 typedef struct {
@@ -75,6 +74,19 @@ static HuffmanNode *heap_pop(MinHeap *h) {
     return min_node;
 }
 
+static HuffmanNode *create_node(uint8_t symbol, uint64_t freq,
+                                HuffmanNode *left, HuffmanNode *right,
+                                uint32_t order) {
+    HuffmanNode *node = (HuffmanNode *)malloc(sizeof(HuffmanNode));
+    if (!node) return NULL;
+    node->symbol = symbol;
+    node->freq = freq;
+    node->left = left;
+    node->right = right;
+    node->order = order;
+    return node;
+}
+
 // ============================================================================
 // 2. THỐNG KÊ TẦN SUẤT (TUẦN TỰ & SONG SONG OPENMP)
 // ============================================================================
@@ -88,12 +100,13 @@ static HuffmanNode *heap_pop(MinHeap *h) {
  *
  * @param[in]  data Con trỏ tới vùng đệm dữ liệu nhị phân đầu vào (chỉ đọc).
  * @param[in]  size Tổng số byte cần thống kê trong `data`.
- * @param[out] freq Mảng đầu ra gồm 256 phần tử (`ALPHABET_SIZE`) lưu tần suất tương ứng của từng byte.
+ * @param[out] freq Mảng đầu ra gồm 256 phần tử
+ * lưu tần suất tương ứng của từng byte.
  */
-void count_freq_seq(const uint8_t *data, size_t size, uint64_t freq[ALPHABET_SIZE]) {
-    memset(freq, 0, sizeof(uint64_t)*ALPHABET_SIZE);
+void count_freq_seq(const uint8_t *data, size_t size, uint64_t freq[256]) {
+    memset(freq, 0, sizeof(uint64_t)*256);
     if (!data || size == 0) return;
-    for (int i = 0; i < ALPHABET_SIZE; i++) {
+    for (int i = 0; i < 256; i++) {
         for (size_t j = 0; j < size; j++) {
             if (i == data[j]) {
                 freq[i] += 1;
@@ -112,26 +125,67 @@ void count_freq_seq(const uint8_t *data, size_t size, uint64_t freq[ALPHABET_SIZ
  *
  * @param[in]  data        Con trỏ tới vùng đệm dữ liệu nhị phân đầu vào (chỉ đọc).
  * @param[in]  size        Tổng số byte cần thống kê trong `data`.
- * @param[out] freq        Mảng đầu ra gồm 256 phần tử (`ALPHABET_SIZE`) lưu tần suất tương ứng của từng byte.
- * @param[in]  num_threads Số lượng luồng OpenMP sử dụng; nếu `<= 0`, hàm tự động dùng số luồng tối đa của hệ thống (`omp_get_max_threads()`).
+ * @param[out] freq        Mảng đầu ra gồm 256 phần tử  lưu tần suất tương ứng của từng byte.
+ * @param[in]  num_threads Số lượng luồng OpenMP sử dụng; nếu `<= 0`,
+ * hàm tự động dùng số luồng tối đa của hệ thống (`omp_get_max_threads()`).
  */
-void count_freq_omp(const uint8_t *data, size_t size, uint64_t *freq, int num_threads) {
+void count_freq_omp(const uint8_t *data, size_t size, uint64_t freq[256], int num_threads) {
     if (!freq) return;
-    memset(freq, 0, sizeof(uint64_t)*ALPHABET_SIZE);
+    memset(freq, 0, sizeof(uint64_t)*256);
     if (!data || size == 0) return;
     int threads = (num_threads > 0) ? num_threads : omp_get_max_threads();
     #pragma omp parallel num_threads(threads)
     {
-        uint64_t local_freq[ALPHABET_SIZE] = {0};
+        uint64_t local_freq[256] = {0};
         #pragma omp for schedule(static)
         for (size_t i = 0; i < size; i++) {
             local_freq[data[i]] += 1;
         }
         #pragma omp critical
         {
-            for (int i = 0; i < ALPHABET_SIZE; i++) {
+            for (int i = 0; i < 256; i++) {
                 freq[i] += local_freq[i];
             }
         }
     }
+}
+
+HuffmanNode *build_huffman_tree(const uint64_t freq[256]) {
+    if (!freq) return NULL;
+    MinHeap pq = {.size=0};
+    uint32_t next_order = 0;
+    for (int i = 0; i < 256; i++) {
+        if (freq[i] != 0) {
+            HuffmanNode *leaf = create_node((uint8_t)i, freq[i], NULL, NULL, next_order++);
+            if (!leaf) {
+                while (pq.size > 0) {
+                    free_huffman_tree(heap_pop(&pq));
+                }
+                return NULL;
+            }
+            heap_push(&pq, leaf);
+        }
+    }
+    if (pq.size == 0) return NULL;
+    if (pq.size == 1) {
+        HuffmanNode *only_leaf = heap_pop(&pq);
+        HuffmanNode *dummy_parent = create_node(0, only_leaf->freq, only_leaf, NULL, next_order++);
+        if (!dummy_parent) {free(only_leaf); return NULL};
+        return dummy_parent;
+    }
+    while (pq.size > 1) {
+        HuffmanNode *left = heap_pop(&pq);
+        HuffmanNode *right = heap_pop(&pq);
+        HuffmanNode *parent = create_node(0, left->freq + right->freq, left, right, next_order++);
+        if (!parent) {
+            free_huffman_tree(left);
+            free_huffman_tree(right)
+            while (pq.size > 0) {
+                free_huffman_tree(&q);
+            }
+            return NULL;
+        }
+        heap_push(&pq, parent);
+    }
+    return heap_pop(&pq);
 }
