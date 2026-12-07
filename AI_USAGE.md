@@ -71,3 +71,16 @@
 - **Phần đã sử dụng:** Sử dụng comment do AI sinh
 - **Đánh giá:** đầy đủ mục đích của hàm, đầu vào, đầu ra và cách hàm xử lý 
 - **Commit/issue liên quan:** [Thêm hàm xây cây Huffman](https://github.com/tung-duong1005/mi4364-ttss/commit/8f56881d0b3e56d5d976098dabd162cfbdeec518).
+
+### 7
+
+- **Thời gian:** 07/12/2026
+- **Người sử dụng:** Đỗ Quang Minh
+- **Công cụ/mô hình:** GPT-6.2 Sol Medium
+- **Mục đích:** Triển khai phần đọc và ghi file cho bài nén Huffman theo quy ước nhóm đã thống nhất.
+- **Prompt hoặc tóm tắt prompt:** Mình phụ trách phần I/O và muốn dùng lại cây, bảng mã từ phần core. Khi nén, mình muốn ghi kích thước gốc và bảng tần suất vào header, sau đó ghi dữ liệu đã mã hóa. Khi giải nén, mình muốn đọc lại header để dựng cây và khôi phục đủ số byte gốc.
+- **Kết quả:** AI hỗ trợ soạn `huffman_io.c` và chạy thử. Cả 12 lượt nén rồi giải nén đều khôi phục đúng dữ liệu đầu vào khi dùng bản core hiệu chỉnh tạm.
+- **Phần đã sử dụng:** Hai hàm `compress_file()` và `decompress_file()` trong `huffman_io.c`.
+- **Chỉnh sửa của nhóm:** Minh xác định luồng xử lý phần I/O, yêu cầu dùng chung giao diện và định dạng `.huf` của nhóm, rồi duyệt bản mã trước khi đưa lên GitHub.
+- **Đánh giá:** Các ca thử xác nhận dữ liệu sau giải nén khớp từng byte với đầu vào. Kết quả tích hợp chính thức cần được kiểm tra lại với bản core hoàn chỉnh của nhóm.
+- **Commit/issue liên quan:** [Thêm phần nén và giải nén Huffman](https://github.com/tung-duong1005/mi4364-ttss/commit/8fb744085c653161ba20abc5f73fae0a72ab0b88).
