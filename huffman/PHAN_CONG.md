@@ -15,6 +15,7 @@
 
 - Viết mã đọc và ghi file nhị phân, xử lý việc đóng gói mã Huffman vào byte và đọc lại từng bit. Định nghĩa phần đầu file nén để lưu số byte gốc và bảng tần suất dùng khi giải nén.
 - Viết luồng nén và giải nén dùng các hàm của TV1. Thêm lựa chọn đếm tuần tự hoặc OpenMP khi nén và cho phép nhập số luồng.
+- Song song hóa bước giải mã luồng bit khi giải nén bằng OpenMP. Xác định vị trí bit bắt đầu và số byte đầu ra của từng khối để mỗi luồng giải mã độc lập. Ghép kết quả theo đúng thứ tự và so từng byte với bản giải nén tuần tự.
 - Viết test nén rồi giải nén cho cả hai chế độ nén. So dữ liệu khôi phục với đầu vào theo từng byte, gồm file rỗng, file chỉ có một loại byte và file nhị phân.
 - Viết lệnh biên dịch, nén, giải nén và chạy test trong README. Bàn giao cách chạy hai chế độ nén và tập file dùng chung để TV1 đo thời gian.
 - Thực hiện A1, gồm bản tuần tự, bản OpenMP, kiểm thử và đo thời gian.
