@@ -200,7 +200,7 @@ HuffmanNode *build_huffman_tree(const uint64_t freq[256]) {
             free_huffman_tree(left);
             free_huffman_tree(right);
             while (pq.size > 0) {
-                free_huffman_tree(&pq);
+                free_huffman_tree(heap_pop(&pq));
             }
             return NULL;
         }
