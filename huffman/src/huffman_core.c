@@ -150,6 +150,25 @@ void count_freq_omp(const uint8_t *data, size_t size, uint64_t freq[256], int nu
     }
 }
 
+/**
+ * @brief Xây dựng cây mã hóa Huffman từ bảng tần suất 256 ký tự.
+ *
+ * Hàm khởi tạo các nút lá cho mọi ký tự có tần suất > 0, đưa vào hàng đợi ưu tiên
+ * `MinHeap` (ưu tiên tần suất nhỏ hơn, phá vỡ thế hòa đồng qua thứ tự tạo nút `order`
+ * tăng dần để đảm bảo tính tất định giữa nén và giải nén). Sau đó hàm lần lượt hợp nhất
+ * hai nút có độ ưu tiên cao nhất cho đến khi chỉ còn lại duy nhất nút gốc.
+ *
+ * Trường hợp biên:
+ * - Nếu toàn bộ tần suất bằng 0 (file rỗng) hoặc `freq == NULL`, hàm trả về `NULL`.
+ * - Nếu chỉ có duy nhất 1 loại ký tự xuất hiện, hàm tạo một nút cha giả (`dummy_parent`)
+ *   nhận nút lá duy nhất làm con trái để đảm bảo ký tự đó có từ mã dài 1 bit (`0`).
+ * - Nếu thiếu bộ nhớ (`malloc` thất bại) giữa chừng, hàm tự động giải phóng các nút đã tạo
+ *   và trả về `NULL`.
+ *
+ * @param[in] freq Mảng đầu vào gồm 256 phần tử chứa tần suất của từng byte.
+ * @return Con trỏ tới nút gốc của cây Huffman vừa dựng, hoặc `NULL` nếu rỗng/lỗi cấp phát.
+ * @note Người gọi có trách nhiệm giải phóng cây sau khi dùng xong bằng `free_huffman_tree()`.
+ */
 HuffmanNode *build_huffman_tree(const uint64_t freq[256]) {
     if (!freq) return NULL;
     MinHeap pq = {.size=0};
@@ -170,7 +189,7 @@ HuffmanNode *build_huffman_tree(const uint64_t freq[256]) {
     if (pq.size == 1) {
         HuffmanNode *only_leaf = heap_pop(&pq);
         HuffmanNode *dummy_parent = create_node(0, only_leaf->freq, only_leaf, NULL, next_order++);
-        if (!dummy_parent) {free(only_leaf); return NULL};
+        if (!dummy_parent) {free(only_leaf); return NULL;}
         return dummy_parent;
     }
     while (pq.size > 1) {
@@ -179,9 +198,9 @@ HuffmanNode *build_huffman_tree(const uint64_t freq[256]) {
         HuffmanNode *parent = create_node(0, left->freq + right->freq, left, right, next_order++);
         if (!parent) {
             free_huffman_tree(left);
-            free_huffman_tree(right)
+            free_huffman_tree(right);
             while (pq.size > 0) {
-                free_huffman_tree(&q);
+                free_huffman_tree(&pq);
             }
             return NULL;
         }
