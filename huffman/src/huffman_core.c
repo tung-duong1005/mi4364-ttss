@@ -208,3 +208,71 @@ HuffmanNode *build_huffman_tree(const uint64_t freq[256]) {
     }
     return heap_pop(&pq);
 }
+
+/**
+ * @brief Giải phóng đệ quy toàn bộ các nút trong cây Huffman.
+ *
+ * Sử dụng phép duyệt sau (post-order) để giải phóng an toàn cây con trái
+ * và cây con phải trước khi giải phóng nút hiện tại.
+ *
+ * @param root Con trỏ tới nút gốc của cây Huffman cần giải phóng.
+ */
+void free_huffman_tree(HuffmanNode *root) {
+    if (!root) return;
+    free_huffman_tree(root->left);
+    free_huffman_tree(root->right);
+    free(root);
+}
+
+/**
+ * @brief Hàm đệ quy duyệt cây Huffman theo chiều sâu (DFS) để sinh mã bit.
+ *
+ * @param node   Nút hiện tại đang duyệt.
+ * @param codes  Mảng lưu bảng mã đầu ra cho 256 giá trị byte.
+ * @param buffer Mảng đệm lưu chuỗi bit từ gốc tới nút hiện tại.
+ * @param depth  Độ sâu hiện tại (tương ứng độ dài mã bit đang xây dựng).
+ */
+static void generate_codes_dfs(const HuffmanNode *node,
+                               HuffmanCode codes[256],
+                               uint8_t buffer[256],
+                               uint16_t depth) {
+    if (!node) return;
+
+    if (!node->left && !node->right) {
+        HuffmanCode *entry = &codes[node->symbol];
+        memcpy(entry->bits, buffer, depth);
+        entry->length = depth;
+        return;
+    }
+
+    if (depth >= 256) return;
+
+    if (node->left) {
+        buffer[depth] = 0;
+        generate_codes_dfs(node->left, codes, buffer, depth + 1);
+    }
+    if (node->right) {
+        buffer[depth] = 1;
+        generate_codes_dfs(node->right, codes, buffer, depth + 1);
+    }
+}
+
+/**
+ * @brief Sinh bảng mã Huffman từ cây Huffman đã xây dựng.
+ *
+ * Khởi tạo toàn bộ bảng mã về 0 (các ký tự không xuất hiện sẽ có length = 0),
+ * sau đó duyệt cây gán nhánh trái là 0 và nhánh phải là 1.
+ *
+ * @param root  Con trỏ tới nút gốc của cây Huffman.
+ * @param codes Mảng đầu ra chứa mã Huffman cho 256 ký tự (0..255).
+ */
+void generate_codes(const HuffmanNode *root, HuffmanCode codes[256]) {
+    if (!codes) return;
+
+    memset(codes, 0, 256 * sizeof(HuffmanCode));
+
+    if (!root) return;
+
+    uint8_t buffer[256];
+    generate_codes_dfs(root, codes, buffer, 0);
+}
