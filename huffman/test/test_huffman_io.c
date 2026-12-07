@@ -26,12 +26,11 @@ static bool create_test_file(const char *path) {
     return false;
 }
 
-static bool write_test_input(const char *path, const TestCase *test) {
+static bool write_fixture(const char *path, const uint8_t *data, size_t size) {
     FILE *file = fopen(path, "wb");
     if (!file) return false;
 
-    bool ok = test->input_size == 0
-        || fwrite(test->input, 1, test->input_size, file) == test->input_size;
+    bool ok = size == 0 || fwrite(data, 1, size, file) == size;
     if (fclose(file) != 0) ok = false;
     return ok;
 }
@@ -65,8 +64,27 @@ static bool check_round_trip(const TestCase *test, const char *mode,
         return false;
     }
     if (!decompress_file(archive, output)) return false;
+    if (!file_matches(output, test->input, test->input_size)) return false;
 
-    return file_matches(output, test->input, test->input_size);
+    const int thread_counts[] = {1, 3, 8};
+    for (size_t i = 0; i < sizeof(thread_counts) / sizeof(thread_counts[0]); i++) {
+        if (!decompress_file_omp(archive, output, thread_counts[i])) return false;
+        if (!file_matches(output, test->input, test->input_size)) return false;
+    }
+    return true;
+}
+
+static bool check_bad_padding(const char *archive, const char *output) {
+    const uint8_t bad_archive[HUFFMAN_HEADER_SIZE + 1] = {
+        [0] = 1, [8 + 8 * 'A'] = 1, [HUFFMAN_HEADER_SIZE] = 0x01
+    };
+    const uint8_t previous_data[] = {0x42};
+
+    return write_fixture(archive, bad_archive, sizeof(bad_archive))
+        && write_fixture(output, previous_data, sizeof(previous_data))
+        && !decompress_file(archive, output)
+        && !decompress_file_omp(archive, output, 4)
+        && file_matches(output, previous_data, sizeof(previous_data));
 }
 
 int main(void) {
@@ -106,7 +124,7 @@ int main(void) {
     bool success = created == sizeof(paths) / sizeof(paths[0]);
     if (success) {
         for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
-            if (!write_test_input(paths[0], &tests[i])) {
+            if (!write_fixture(paths[0], tests[i].input, tests[i].input_size)) {
                 fprintf(stderr, "FAIL %s (ghi dau vao)\n", tests[i].name);
                 success = false;
                 continue;
@@ -120,6 +138,9 @@ int main(void) {
                 if (!passed) success = false;
             }
         }
+        bool passed = check_bad_padding(paths[1], paths[2]);
+        printf("%s bit dem sai (seq va omp)\n", passed ? "PASS" : "FAIL");
+        if (!passed) success = false;
     }
     else {
         fprintf(stderr, "Khong tao duoc file test %s\n", paths[created]);

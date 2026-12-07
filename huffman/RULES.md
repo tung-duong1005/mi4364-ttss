@@ -68,6 +68,7 @@ void free_huffman_tree(HuffmanNode *root);
 bool compress_file(const char *input_path, const char *output_path,
                    const char *mode, int num_threads);
 bool decompress_file(const char *input_path, const char *output_path);
+bool decompress_file_omp(const char *input_path, const char *output_path, int num_threads);
 
 #endif // HUFFMAN_H
 ```
@@ -97,3 +98,5 @@ File nén gồm 2 phần liên tiếp theo định dạng nhị phân (Little-En
 | **Header – Kích thước gốc** | `uint64_t` | 8 byte | Tổng số byte của file gốc (`original_size`) |
 | **Header – Bảng tần suất** | `uint64_t[256]` | 2048 byte | Tần suất của từng byte từ `0` đến `255` |
 | **Payload – Luồng bit nén** | `uint8_t[]` | Thay đổi | Chuỗi bit mã Huffman gom theo byte (MSB trước), byte cuối đệm bit `0` nếu chưa đủ 8 bit |
+
+Bản giải nén OpenMP đọc cùng định dạng `.huf`. Chương trình xác định vị trí bit bắt đầu và kết thúc của từng khối trong bộ nhớ trước khi cho các luồng giải mã độc lập. Mỗi khối ghi vào vùng đầu ra tương ứng theo đúng thứ tự byte gốc.
