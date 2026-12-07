@@ -2,6 +2,8 @@
 
 Chạy các lệnh dưới đây từ thư mục `huffman/`. Chương trình dùng C11. Hai chế độ nén dùng chung cây Huffman, bảng mã và định dạng file. Khi nén, chế độ `omp` dùng OpenMP để đếm tần suất byte. Khi giải nén, chế độ `omp` giải mã các khối bit độc lập.
 
+[Phần báo cáo TV2 về định dạng file, kiểm thử và kiểm chứng](BAO_CAO_TV2.md)
+
 ## Biên dịch và chạy test
 
 Với GCC hỗ trợ OpenMP:
@@ -47,6 +49,27 @@ cmp data/text_1mib.bin data/text-omp-restored.bin
 ```
 
 `cmp` trả mã `0` khi hai file giống nhau từng byte. Với chế độ `omp`, có thể truyền số luồng dương hoặc dùng số luồng mặc định của OpenMP. Lệnh `decompress` mặc định dùng `seq` khi bỏ qua chế độ.
+
+### Bộ dữ liệu bàn giao cho TV1
+
+Bộ thí nghiệm gồm hai loại dữ liệu `text` và `uniform`, mỗi loại có ba kích thước 1, 16 và 64 MiB. Dùng seed `4364` ở mọi lần sinh. Lệnh dưới đây tạo thư mục mới để tránh ghi đè dữ liệu đã có.
+
+```bash
+data_dir=$(mktemp -d)
+python3 scripts/generate_data.py --output-dir "$data_dir" --sizes-mib 1 16 64 --seed 4364
+shasum -a 256 "$data_dir"/*.bin
+```
+
+| Tệp | SHA-256 |
+| --- | --- |
+| `text_1mib.bin` | `b7eb0982af6cf4a180d9bf4c74df4f07074349db176d2881df39ba95222fbd84` |
+| `text_16mib.bin` | `d95ba338fc86a9e4db30cbcff21797147390a9da26b02167a8121f384c5d395e` |
+| `text_64mib.bin` | `5791bd88cd9d12fc58a4592f83c683d2afa5e5b67cf14de5ad8207811f590f8b` |
+| `uniform_1mib.bin` | `ffc4540d6012b62a4732d9a9db06d5b8aa30bd4a8b014a5f70ceae536110da8c` |
+| `uniform_16mib.bin` | `ac36efd7cfbeb72a0023b3346a423e0e10a05cc0f75e4950a3a0384d0431afb3` |
+| `uniform_64mib.bin` | `14227ee208ae47e3fd18ff119f0f5747a043cb7a674b0b9797b4ed8f01ee0883` |
+
+Đo bản tuần tự và OpenMP 1, 2, 4, 8 luồng trên cùng đầu vào. Với phép đo giải nén, dùng cùng một file `.huf` cho mọi cấu hình và so kết quả với file gốc sau khi bấm giờ. Các bảng số đo ban đầu bên dưới dùng hai kích thước 1 và 16 MiB. Cỡ 64 MiB đã được kiểm chứng từng byte và có thể dùng trong lượt đo của TV1.
 
 ## Định dạng file nén
 
