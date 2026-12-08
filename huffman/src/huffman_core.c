@@ -104,14 +104,11 @@ static HuffmanNode *create_node(uint8_t symbol, uint64_t freq,
  * lưu tần suất tương ứng của từng byte.
  */
 void count_freq_seq(const uint8_t *data, size_t size, uint64_t freq[256]) {
+    if (!freq) {return;}
     memset(freq, 0, sizeof(uint64_t)*256);
     if (!data || size == 0) return;
-    for (int i = 0; i < 256; i++) {
-        for (size_t j = 0; j < size; j++) {
-            if (i == data[j]) {
-                freq[i] += 1;
-            }
-        }
+    for (size_t i = 0; i < size; i++) {
+        freq[data[i]] += 1;
     }
 }
 
