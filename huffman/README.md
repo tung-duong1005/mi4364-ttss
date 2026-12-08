@@ -1,6 +1,6 @@
 # Huffman tuần tự và OpenMP
 
-Chạy các lệnh dưới đây từ thư mục `huffman/`. Chương trình dùng C11. Hai chế độ nén dùng chung cây Huffman, bảng mã và định dạng file. Khi nén, chế độ `omp` dùng OpenMP để đếm tần suất byte. Khi giải nén, chế độ `omp` giải mã các khối bit độc lập.
+Chạy các lệnh dưới đây từ thư mục `huffman/`. Chương trình dùng C11. Hai chế độ nén dùng chung cây Huffman, bảng mã và định dạng file phân khối cố định (`64 KiB`/khối), nên file nén `seq` và `omp` luôn giống nhau từng byte với mọi số luồng. Khi nén, chế độ `omp` dùng OpenMP cho cả **đếm tần suất** lẫn **mã hóa luồng bit theo Prefix-Sum**. Khi giải nén, cả `seq` và `omp` đều nạp payload vào RAM và giải mã **1 lượt duy nhất** nhờ bảng độ dài bit lưu trong Header.
 
 [Phần báo cáo TV2 về định dạng file, kiểm thử và kiểm chứng](BAO_CAO_TV2.md)
 
@@ -75,52 +75,58 @@ shasum -a 256 "$data_dir"/*.bin
 
 | Phần | Kích thước | Nội dung |
 | --- | ---: | --- |
-| Kích thước gốc | 8 byte | Số byte cần khôi phục, ghi little-endian |
-| Bảng tần suất | 2.048 byte | 256 số nguyên 64 bit ghi little-endian, theo thứ tự byte 0–255 |
-| Dữ liệu nén | Thay đổi | Chuỗi mã Huffman đóng gói theo thứ tự bit cao trước, đệm `0` ở cuối nếu cần |
+| Kích thước gốc | 8 byte | Số byte cần khôi phục (`uint64_t`, little-endian) |
+| Bảng tần suất | 2.048 byte | 256 số nguyên 64 bit (`uint64_t`, little-endian), theo thứ tự byte 0–255 |
+| Cỡ khối gốc | 4 byte | Số byte gốc tối đa mỗi khối (`uint32_t`, mặc định `65.536` = 64 KiB; `0` nếu file rỗng) |
+| Số khối | 4 byte | `block_count` (`uint32_t`, `0` nếu file rỗng) |
+| Bảng độ dài bit | `8 × block_count` byte | Số bit hợp lệ `block_bit_lengths[i]` (`uint64_t`) của từng khối |
+| Dữ liệu nén | Thay đổi | `block_count` khối mã Huffman căn biên byte (MSB trước), các bit thấp dư của mỗi khối đệm `0` |
 
-Giải nén dùng bảng tần suất để dựng lại cây và dừng khi khôi phục đủ số byte gốc. [Quy ước kỹ thuật](RULES.md)
+Chi phí phần tiêu đề mở rộng rất nhỏ: với tệp `16 MiB` (`256` khối), bảng độ dài bit chỉ tốn `2.056` byte (~`0,012%`). [Quy ước kỹ thuật](RULES.md)
 
-## Giải mã song song
+## Mã hóa và giải mã song song theo khối
 
-Mã Huffman có độ dài thay đổi. Bản `omp` đọc payload vào bộ nhớ và quét theo cây Huffman để tìm vị trí bit bắt đầu và kết thúc của từng khối. Mỗi khối có số byte đầu ra đã xác định. OpenMP chia các khối cho các luồng, mỗi luồng ghi vào đúng vùng đầu ra của khối. Bản giải nén tuần tự và bản OpenMP đọc cùng định dạng `.huf`.
-
-Thời gian giải nén cần tính cả lượt quét tìm ranh giới. Khi so ảnh hưởng của số luồng, dùng các cấu hình `omp` với cùng thuật toán và cách đọc dữ liệu.
+- **Mã hóa song song (Prefix-Sum):** Dữ liệu gốc được chia thành các khối `64 KiB` độc lập. Chế độ `omp` (1) đếm số bit `block_bit_lengths[i]` của từng khối song song, (2) cộng dồn Prefix-Sum ra vị trí byte bắt đầu `byte_offset[i]` (căn biên byte để không xung đột ghi), và (3) mã hóa song song từng khối vào vùng nhớ tách biệt rồi ghi một lần ra đĩa bằng `fwrite`.
+- **Giải mã song song 1 lượt:** Đọc bảng `block_bit_lengths` từ Header, tính `byte_offset[i]` bằng Prefix-Sum, nạp toàn bộ payload vào RAM rồi dùng `#pragma omp parallel` (`schedule(guided) nowait`) để mỗi luồng nhảy thẳng tới đầu khối và giải mã **1 lượt duy nhất** (bỏ hoàn toàn bước quét tuần tự `index_payload` trước đây). Mỗi luồng tự đếm `local_freq[256]` để đối chiếu toàn vẹn với bảng tần suất trong Header sau khi gộp. Bản `seq` dùng chung cơ chế đọc RAM 1 lượt để đảm bảo so sánh công bằng về I/O.
 
 ## Kiểm thử và kiểm chứng
 
-Bộ test nén với `seq` và `omp` trên file rỗng, file chỉ có 9 byte `A`, dữ liệu đồng tần suất và dữ liệu nhị phân. Với mỗi file nén, test giải nén bằng `seq` và `omp` ở cấu hình 1, 3 và 8 luồng yêu cầu, rồi so từng byte với đầu vào. Các ca có đáp án cho file `.huf` còn kiểm tra trực tiếp header và thứ tự bit. Một ca lỗi kiểm tra cả hai chế độ trả lỗi khi bit đệm khác `0`.
+Bộ test gồm **10 nhóm kiểm thử**: nén với `seq` và `omp` trên file rỗng, file 9 byte `A`, dữ liệu đồng tần suất (`ABABABAB`), dữ liệu nhị phân, **dữ liệu đa khối 200 KB (4 khối, kiểm tra `seq == omp` ở 1, 3, 8 luồng)**, cùng **5 ca lỗi file hỏng** (bit đệm khác `0` ở khối đơn, bit đệm khác `0` ở khối giữa, dư byte rác cuối file, cắt cụt payload, sai `block_bit_length`). Với mỗi ca lỗi, cả `seq` và `omp` đều trả `false` và giữ nguyên nội dung file đích đang có.
 
-Ca 9 byte `A` phải tạo file nén dài 2.058 byte. Header chiếm 2.056 byte và 9 bit `0` được ghi thành hai byte `00 00`.
+Ca 9 byte `A` tạo file nén dài **2.074 byte** (2.064 byte header cố định + 8 byte `bit_length = 9` + 2 byte payload `00 00`).
 
 Để đo thời gian, dùng cùng file đầu vào và cùng bản biên dịch. Ghi riêng thời gian đếm tần suất và tổng thời gian nén. Khi đo giải nén, chạy các chế độ trên cùng file `.huf`.
 
 ## Số đo tích hợp
 
-Chạy trên Apple M2 có 8 lõi CPU và 16 GB RAM, macOS 26.0.1, Apple Clang 17.0.0 và libomp 23.1.6, với cờ `-O3`. Phép đo dùng core TV1 trên `main` tại commit `ba4fac3`. Chạy làm nóng mỗi cấu hình trước khi đo, đổi thứ tự các cấu hình giữa các lượt và so kết quả giải nén với file gốc ngoài khoảng bấm giờ.
+Chạy trên Apple M2 có 8 lõi CPU (4P + 4E) và 16 GB RAM, macOS 26.0.1, Apple Clang 17.0.0 và Homebrew `libomp 23.1.6`, với cờ `-O3`. Phép đo dùng core TV1 tại commit `ab72ce3` (đã sửa `count_freq_seq` về duyệt 1 lượt `1×n`). Chạy làm nóng mỗi cấu hình trước khi đo, xoay vòng thứ tự giữa các lượt và kiểm chứng bằng `cmp` ngoài khoảng bấm giờ.
 
-### Giải nén
+### Giải nén (1 lượt trên RAM)
 
-Trung vị của 5 lượt, đơn vị ms. Thời gian bao gồm khởi chạy chương trình, đọc và ghi file, cũng như lượt quét tìm ranh giới khối trong chế độ OpenMP. Mỗi hàng dùng chung một file `.huf` cho cả năm cấu hình.
+Trung vị của 5 lượt, đơn vị ms (bao gồm khởi chạy tiến trình, đọc và ghi file). Mỗi hàng dùng chung một file `.huf` cho cả năm cấu hình.
 
-| Dữ liệu | Kích thước | Tuần tự | OpenMP 1 | OpenMP 2 | OpenMP 4 | OpenMP 8 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Văn bản lặp | 1 MiB | 19.26 | 10.93 | 9.29 | 8.33 | 8.30 |
-| Byte giả ngẫu nhiên | 1 MiB | 25.38 | 16.27 | 12.85 | 11.25 | 11.68 |
-| Văn bản lặp | 16 MiB | 296.09 | 159.09 | 122.14 | 101.41 | 110.80 |
-| Byte giả ngẫu nhiên | 16 MiB | 389.18 | 223.97 | 173.08 | 150.28 | 145.48 |
+| Dữ liệu | Kích thước | Tuần tự | OpenMP 1 | OpenMP 2 | OpenMP 4 | OpenMP 8 | Tăng tốc (p=8 / seq) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Văn bản lặp | 1 MiB | 8.66 | 8.83 | 6.33 | 5.16 | 4.99 | 1.74× |
+| Byte giả ngẫu nhiên | 1 MiB | 10.93 | 10.99 | 7.27 | 6.14 | 5.22 | 2.09× |
+| Văn bản lặp | 16 MiB | 91.03 | 91.10 | 53.10 | 31.76 | 27.01 | 3.37× |
+| Byte giả ngẫu nhiên | 16 MiB | 131.01 | 131.38 | 72.69 | 42.94 | 32.67 | 4.01× |
+| Văn bản lặp | 64 MiB | 381.59 | 354.86 | 205.66 | 119.93 | 97.48 | 3.91× |
+| Byte giả ngẫu nhiên | 64 MiB | 515.95 | 526.29 | 286.05 | 169.64 | 121.01 | 4.26× |
 
-Bản tuần tự đọc luồng bit từ file, còn bản OpenMP đọc payload vào bộ nhớ và quét thêm để lập ranh giới khối. Dùng cột OpenMP 1 làm mốc khi cần đánh giá tác động của số luồng trên cùng cách giải mã.
+Bản `Tuần tự` và `OpenMP 1` cùng đọc payload vào RAM và giải mã 1 lượt nên thời gian gần như trùng khớp (ví dụ 16 MiB văn bản: `91.03` vs `91.10` ms). So với bản cũ quét 2 lượt (`16 MiB` văn bản: `296.09` ms tuần tự / `101.41` ms `OMP 4`), bản mới nhanh hơn **3.75×** ở chế độ song song và vượt qua trần Amdahl `< 2×`.
 
-### Nén
+### Nén (đếm tần suất + mã hóa Prefix-Sum)
 
-Trung vị của 3 lượt nén trọn vẹn, đơn vị ms. Hai chế độ cho file nén giống nhau trong các ca đo.
+Trung vị của 5 lượt cho cả `Tuần tự` (`1×n` tại commit `ab72ce3`) và `OpenMP 1/2/4/8`, đơn vị ms (bao gồm khởi chạy tiến trình, đọc và ghi file). Mọi cấu hình đều tạo ra file `.huf` giống nhau từng byte (`cmp` = 0).
 
-| Dữ liệu | Kích thước | Tuần tự | OpenMP 4 |
-| --- | ---: | ---: | ---: |
-| Văn bản lặp | 1 MiB | 102.24 | 19.05 |
-| Byte giả ngẫu nhiên | 1 MiB | 112.96 | 24.34 |
-| Văn bản lặp | 16 MiB | 1603.20 | 251.97 |
-| Byte giả ngẫu nhiên | 16 MiB | 1789.41 | 349.59 |
+| Dữ liệu | Kích thước | Tuần tự | OpenMP 1 | OpenMP 2 | OpenMP 4 | OpenMP 8 | Tăng tốc (p=8 / seq) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Văn bản lặp | 1 MiB | 7.04 | 7.35 | 6.83 | 5.11 | 4.77 | 1.48× |
+| Byte giả ngẫu nhiên | 1 MiB | 8.94 | 8.57 | 8.22 | 6.13 | 5.30 | 1.69× |
+| Văn bản lặp | 16 MiB | 73.47 | 73.65 | 64.45 | 37.60 | 28.01 | 2.62× |
+| Byte giả ngẫu nhiên | 16 MiB | 101.97 | 101.20 | 90.05 | 55.05 | 40.92 | 2.49× |
+| Văn bản lặp | 64 MiB | 283.04 | 283.55 | 240.49 | 137.19 | 110.04 | 2.57× |
+| Byte giả ngẫu nhiên | 64 MiB | 385.59 | 383.18 | 333.35 | 189.38 | 129.44 | 2.98× |
 
-Hàm đếm tuần tự của core duyệt dữ liệu 256 lần. Hàm đếm OpenMP duyệt dữ liệu một lần rồi gộp các bảng đếm. Số đo nén thể hiện chênh lệch giữa hai triển khai hiện tại, bao gồm chênh lệch lượng công việc.
+Sau khi TV1 sửa `count_freq_seq` về 1 lượt (`51f7426`), `Tuần tự` và `OpenMP 1` gần như trùng khớp (ví dụ `64 MiB` văn bản: `283.04` vs `283.55` ms), cho phép so sánh tăng tốc nén công bằng hoàn toàn (đạt **2.49× – 2.98×** ở 8 luồng tính cả I/O đĩa).

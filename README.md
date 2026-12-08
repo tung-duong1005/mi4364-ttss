@@ -7,11 +7,12 @@ Mã nguồn bài tập lớn tính toán tuần tự và song song bằng C.
 | Chương trình | Mô tả | Phương pháp |
 |---|---|---|
 | `vector/dot_product.c` | Bài A1 – Tính tích vô hướng của hai vector | Tuần tự, OpenMP |
+| `huffman/src/main.c` | Nén và giải nén dữ liệu Huffman theo khối | Tuần tự, OpenMP |
 
 ## 2. Cấu trúc thư mục
 
-- `vector/`: mã nguồn các bài toán về vector.
-- [Phân công và tài liệu bài Huffman](huffman/PHAN_CONG.md)
+- `vector/`: mã nguồn, kiểm thử và kết quả đo bài toán tích vô hướng (A1).
+- `huffman/`: mã nguồn nén/giải nén Huffman — xem [hướng dẫn chạy](huffman/README.md), [quy ước kỹ thuật](huffman/RULES.md) và [phân công](huffman/PHAN_CONG.md).
 - `.gitignore`: cấu hình bỏ qua các file sinh ra khi biên dịch.
 - `README.md`: giới thiệu và hướng dẫn sử dụng.
 
@@ -57,6 +58,7 @@ Chương trình tự tạo hai vector theo số phần tử được truyền v�
 
 Mỗi lần chạy thêm một hàng vào `sample.csv` trong thư mục hiện tại, gồm cấu hình, thời gian khởi tạo, thời gian tính, tổng thời gian và kết quả. Bộ kiểm thử có ca `[1, 2, 3] · [4, 5, 6] = 32` và so cả hai phiên bản với các kết quả tính tay. [Kết quả 288 lượt đo trên Apple M2](vector/benchmark_results/README.md)
 
-## 6. Tác giả
+## 6. Tác giả (Nhóm 12)
 
-- Họ tên: Trương Tùng Dương
+- Trương Tùng Dương – MSSV: `202418885` (TV1)
+- Đỗ Quang Minh – MSSV: `202418948` (TV2)

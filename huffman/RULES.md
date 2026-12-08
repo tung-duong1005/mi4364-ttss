@@ -11,7 +11,7 @@ Tài liệu này chốt các giao diện, quy ước thuật toán và định d
 * **Lệnh biên dịch chuẩn:**
 
   ```bash
-  gcc -O3 -std=c11 -fopenmp -Wall -Wextra src/main.c src/huffman_core.c src/huffman_io.c -o huffman
+  gcc -O3 -std=c11 -fopenmp -Wall -Wextra -Iinclude src/main.c src/huffman_core.c src/huffman_io.c -o huffman
   ```
 
 ## 2. Quy ước cấu trúc dữ liệu (Data Structures)
@@ -91,12 +91,15 @@ bool decompress_file_omp(const char *input_path, const char *output_path, int nu
 
 ## 5. Định dạng file nén (`.huf`)
 
-File nén gồm 2 phần liên tiếp theo định dạng nhị phân (Little-Endian):
+File nén dùng định dạng nhị phân **Little-Endian**, chia dữ liệu gốc thành các khối độc lập kích thước cố định (`65.536` byte = `64 KiB`, không phụ thuộc số luồng) để cả **mã hóa** lẫn **giải mã** đều song song hóa 1 lượt và file nén `seq`/`omp` luôn giống nhau từng byte:
 
 | Thành phần | Kiểu dữ liệu | Kích thước | Mô tả |
 | :--- | :--- | :--- | :--- |
 | **Header – Kích thước gốc** | `uint64_t` | 8 byte | Tổng số byte của file gốc (`original_size`) |
-| **Header – Bảng tần suất** | `uint64_t[256]` | 2048 byte | Tần suất của từng byte từ `0` đến `255` |
-| **Payload – Luồng bit nén** | `uint8_t[]` | Thay đổi | Chuỗi bit mã Huffman gom theo byte (MSB trước), byte cuối đệm bit `0` nếu chưa đủ 8 bit |
+| **Header – Bảng tần suất** | `uint64_t[256]` | 2.048 byte | Tần suất của từng byte từ `0` đến `255` |
+| **Header – Cỡ khối gốc** | `uint32_t` | 4 byte | Số byte gốc tối đa mỗi khối (`65.536`; bằng `0` khi file rỗng) |
+| **Header – Số khối** | `uint32_t` | 4 byte | `block_count = ceil(original_size / block_raw_size)` (`0` khi file rỗng) |
+| **Header – Bảng độ dài bit** | `uint64_t[block_count]` | `8 × block_count` byte | Số bit hợp lệ thực tế `bit_length` của từng khối |
+| **Payload – Các khối bit nén** | `uint8_t[]` | Thay đổi | Các khối mã Huffman nối tiếp (MSB trước), mỗi khối căn biên byte và đệm các bit thấp chưa dùng bằng `0` |
 
-Bản giải nén OpenMP đọc cùng định dạng `.huf`. Chương trình xác định vị trí bit bắt đầu và kết thúc của từng khối trong bộ nhớ trước khi cho các luồng giải mã độc lập. Mỗi khối ghi vào vùng đầu ra tương ứng theo đúng thứ tự byte gốc.
+Từ `block_bit_lengths[i]`, kích thước byte của khối `i` là `ceil(bit_length / 8)`; phép cộng dồn (Prefix-Sum) cho ngay vị trí byte bắt đầu `byte_offset[i]` trong payload. Khi giải nén, bản tuần tự và bản OpenMP cùng nạp payload vào RAM và giải mã **1 lượt duy nhất**, kiểm tra bit đệm `0` trên từng khối, đối chiếu tổng tần suất sau giải mã với Header và từ chối file bị cắt cụt hoặc dư byte rác.
