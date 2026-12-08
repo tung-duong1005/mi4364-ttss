@@ -30,5 +30,6 @@ void free_huffman_tree(HuffmanNode *root);
 bool compress_file(const char *input_path, const char *output_path,
                    const char *mode, int num_threads);
 bool decompress_file(const char *input_path, const char *output_path);
+bool decompress_file_omp(const char *input_path, const char *output_path, int num_threads);
 
 #endif // HUFFMAN_H

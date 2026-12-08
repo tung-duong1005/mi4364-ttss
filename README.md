@@ -6,7 +6,7 @@ Mã nguồn bài tập lớn tính toán tuần tự và song song bằng C.
 
 | Chương trình | Mô tả | Phương pháp |
 |---|---|---|
-| `vector/dot_product.c` | Tính tích vô hướng của hai vector | Tuần tự |
+| `vector/dot_product.c` | Bài A1 – Tính tích vô hướng của hai vector | Tuần tự, OpenMP |
 
 ## 2. Cấu trúc thư mục
 
@@ -30,37 +30,32 @@ gcc --version
 
 Chạy các lệnh sau tại thư mục gốc của repo.
 
-### Tích vô hướng tuần tự/song song
+### A1 – Tích vô hướng tuần tự và OpenMP
 
-Biên dịch:
-```powershell
-gcc -std=c11 -Wall -Wextra vector/dot_product.c -o vector/dot_product
+Biên dịch chương trình đo và bộ kiểm thử bằng GCC có hỗ trợ OpenMP.
+
+```bash
+gcc -O3 -std=c11 -Wall -Wextra -fopenmp \
+  vector/dot_product.c vector/dot_product_benchmark.c -o dot_product_benchmark
+gcc -O3 -std=c11 -Wall -Wextra -fopenmp \
+  vector/dot_product.c vector/test/test_dot_product.c -lm -o test_dot_product
+./test_dot_product
 ```
+
+Trên macOS với Apple Clang và Homebrew `libomp`, dùng các cờ OpenMP như trong [hướng dẫn Huffman](huffman/README.md#biên-dịch-và-chạy-test), thay phần tên nguồn và tên chương trình bằng các tệp của A1 ở trên.
 
 ## 5. Dữ liệu và kết quả
 
-### Cách cung cấp dữ liệu
+### Chạy chương trình đo A1
 
-Hai vector được khai báo trực tiếp trong hàm `main` của file
-`vector/dot_product.c`.
+Chương trình tự tạo hai vector theo số phần tử được truyền vào. Tham số thứ hai là số luồng, trong đó `0` chọn bản tuần tự. Chạy không đối số sẽ đo bản tuần tự với 10 triệu phần tử.
 
-Để thử dữ liệu khác, sửa các phần tử của hai mảng `a` và `b`,
-sau đó biên dịch và chạy lại. Hai vector phải có cùng số phần tử.
-Với hàm tính song song, cần nhập cả tham số p - Số luồng thực thi
-
-### Kết quả mong đợi
-
-Tích vô hướng:
-
-```text
-1 × 4 + 2 × 5 + 3 × 6 = 32
+```bash
+./dot_product_benchmark 1000000 0
+./dot_product_benchmark 1000000 4
 ```
 
-Nếu chương trình in kết quả với hai chữ số sau dấu thập phân:
-
-```text
-Tích vô hướng: 32.00
-```
+Mỗi lần chạy thêm một hàng vào `sample.csv` trong thư mục hiện tại, gồm cấu hình, thời gian khởi tạo, thời gian tính, tổng thời gian và kết quả. Bộ kiểm thử có ca `[1, 2, 3] · [4, 5, 6] = 32` và so cả hai phiên bản với các kết quả tính tay. [Kết quả 288 lượt đo trên Apple M2](vector/benchmark_results/README.md)
 
 ## 6. Tác giả
 
