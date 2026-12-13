@@ -93,7 +93,7 @@ Phần đầu cố định chiếm 2.064 byte. Các trường số nguyên đư�
 | Bảng độ dài bit | `8 × block_count` byte | Số bit hữu ích trong từng khối |
 | Dữ liệu nén | Thay đổi | Các khối ghi từ bit cao xuống thấp trong mỗi byte, đệm 0 ở cuối từng khối |
 
-File rỗng chỉ chứa phần đầu cố định. Với 16 MiB đầu vào, 256 khối cần 2.048 byte cho bảng độ dài bit. Cộng thêm cỡ khối và số khối, phần mở rộng so với định dạng cũ là 2.056 byte. Bản đọc hiện tại yêu cầu thông tin khối. Với file tạo trước khi chuyển sang định dạng phân khối, hãy giải nén bằng phiên bản đã tạo file rồi nén lại bằng phiên bản này. [Quy ước chi tiết](RULES.md)
+File rỗng chỉ chứa phần đầu cố định. Với 16 MiB đầu vào, 256 khối cần 2.048 byte cho bảng độ dài bit. Cộng thêm cỡ khối và số khối, phần mở rộng so với định dạng cũ là 2.056 byte. [Quy ước chi tiết](RULES.md)
 
 ## Sinh dữ liệu và so hai chế độ
 
@@ -142,9 +142,7 @@ Tỷ lệ tiết kiệm được tính bằng `(1 − kích thước file nén /
 
 ## Đo thời gian
 
-Bản `7f273e5` gặp lỗi liên kết khi biên dịch [chương trình đo từng giai đoạn](benchmark/huffman_bench.c). Hai hàm `compress_file_timed` và `decompress_file_timed` mới có khai báo trong [huffman_timing.h](include/huffman_timing.h), còn thiếu phần định nghĩa.
-
-Có thể đo **toàn bộ lệnh nén và giải nén** bằng đoạn Python dưới đây sau khi sinh dữ liệu. Đoạn lệnh dùng cùng đầu vào cho mọi cấu hình, làm nóng một lượt, xoay thứ tự chạy qua 5 lượt đo và so byte sau khi dừng đồng hồ. Đổi `text_1mib.bin` thành một trong sáu tên file ở bảng trên để thử dữ liệu khác.
+Sau khi sinh dữ liệu, chạy đoạn Python dưới đây để đo **thời gian toàn bộ lệnh nén và giải nén**. Đoạn lệnh dùng cùng đầu vào cho mọi cấu hình, làm nóng một lượt, xoay thứ tự chạy qua 5 lượt đo và so byte sau khi dừng đồng hồ. Đổi `text_1mib.bin` thành một trong sáu tên file ở bảng trên để thử dữ liệu khác.
 
 ```bash
 python3 - "$data_dir" text_1mib.bin <<'PY'
@@ -182,7 +180,7 @@ with TemporaryDirectory() as work:
 PY
 ```
 
-Mỗi dòng in tác vụ, chế độ, trung vị thời gian và hệ số tăng tốc so với bản tuần tự. Phép đo bao gồm khởi chạy tiến trình, đọc, xử lý và ghi file. Muốn đánh giá riêng khâu đếm tần suất cần đo quanh lời gọi `count_freq_seq` hoặc `count_freq_omp` sau khi dữ liệu đã nằm trong RAM.
+Mỗi dòng in tác vụ, chế độ, trung vị thời gian và hệ số tăng tốc so với bản tuần tự. Phép đo bao gồm khởi chạy tiến trình, đọc, xử lý và ghi file.
 
 ## Số đo tích hợp
 

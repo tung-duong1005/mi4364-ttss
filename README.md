@@ -98,7 +98,7 @@ tail -n 2 sample.csv
 
 Chương trình sinh `a[i] = (i % 100) × 0,01` và `b[i] = (i % 37) × 0,02`, chạy làm nóng một lượt rồi ghi thêm một dòng vào `sample.csv` ở thư mục hiện tại. Hai lệnh trên lần lượt tạo dòng `seq` và `par`.
 
-- `n`, `mode`, `threads` mô tả kích thước và cấu hình. Bản tuần tự ghi 1. Bản OpenMP ghi số luồng yêu cầu, có thể khác số luồng thực tế nếu môi trường giới hạn tài nguyên.
+- `n`, `mode`, `threads` mô tả kích thước và cấu hình. Bản tuần tự ghi 1. Bản OpenMP ghi số luồng yêu cầu.
 - `init_time`, `compute_time`, `total_time` có đơn vị **giây**. Tổng của từng lượt bằng thời gian cấp phát và khởi tạo cộng thời gian tính. Lượt làm nóng và ghi CSV nằm ngoài phép đo.
 - `result` là tích vô hướng. Trường này được ghi với sáu chữ số thập phân.
 
@@ -150,7 +150,7 @@ Các số dưới đây là trung vị từ thí nghiệm của nhóm trên Appl
 | [huffman/include/](huffman/include/) | Kiểu dữ liệu và khai báo hàm |
 | [huffman/test/](huffman/test/) | Test thuật toán và test đọc ghi file |
 | [huffman/scripts/](huffman/scripts/) | Sinh dữ liệu văn bản lặp và byte giả ngẫu nhiên |
-| [huffman/benchmark/](huffman/benchmark/) | Mã đo theo từng giai đoạn đang tích hợp. [Tình trạng và cách đo hiện tại](huffman/README.md#đo-thời-gian) |
+| [Đo thời gian Huffman](huffman/README.md#đo-thời-gian) | Chạy lặp, tính trung vị và so sánh tốc độ nén, giải nén |
 | [Quy ước Huffman](huffman/RULES.md) | Giao diện, quy tắc dựng cây và bố cục file nén |
 | [Phân công](huffman/PHAN_CONG.md) | Trách nhiệm từng thành viên và tài liệu tham khảo |
 | [Nhật ký sử dụng AI](AI_USAGE.md) | Các lần sử dụng công cụ hỗ trợ đã ghi nhận |

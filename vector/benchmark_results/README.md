@@ -56,12 +56,3 @@ for (n, mode, threads), rows in sorted(groups.items(), key=lambda item: (item[0]
     print(n, mode, threads, len(rows), *(f"{t * 1000:.3f}" for t in times), f"{baseline / times[1]:.2f}x")
 PYTHON
 ```
-
-## Ghi chú review tại phiên bản b98e4c5
-
-Các nhận xét dưới đây ghi lại trạng thái mã nguồn khi nhóm thực hiện đợt đo. Phiên bản hiện tại đã nhận kích thước và số luồng qua dòng lệnh, kiểm tra lỗi ghi CSV và bổ sung lệnh biên dịch có OpenMP.
-
-- Benchmark gốc cố định số phần tử ở 10 triệu, cố định cấu hình tuần tự và chỉ ghi một mẫu mỗi lần chạy. Nên nhận kích thước, số luồng và số lần lặp từ tham số dòng lệnh. [Khởi tạo và chọn cấu hình](https://github.com/tung-duong1005/mi4364-ttss/blob/b98e4c54e90f2f77136cb11dfeb46cd1d77fdba6/vector/dot_product_benchmark.c#L20-L43)
-- `total_time` tính khởi tạo và tính toán. Lượt chạy làm nóng, giải phóng bộ nhớ và ghi CSV nằm ngoài phép cộng này. [Phạm vi bấm giờ](https://github.com/tung-duong1005/mi4364-ttss/blob/b98e4c54e90f2f77136cb11dfeb46cd1d77fdba6/vector/dot_product_benchmark.c#L40-L76)
-- Lỗi mở CSV vẫn trả mã thoát `0`. Nên kiểm tra thêm trạng thái ghi và đóng file để script thí nghiệm nhận ra lần chạy lỗi. [Ghi CSV và mã thoát](https://github.com/tung-duong1005/mi4364-ttss/blob/b98e4c54e90f2f77136cb11dfeb46cd1d77fdba6/vector/dot_product_benchmark.c#L43-L49)
-- Lệnh trong README gốc đang biên dịch riêng `dot_product.c` nên thiếu `main()`. Benchmark dùng `dot_product_benchmark.c` làm điểm vào và cần bật OpenMP. [Lệnh biên dịch được review](https://github.com/tung-duong1005/mi4364-ttss/blob/b98e4c54e90f2f77136cb11dfeb46cd1d77fdba6/README.md#L33-L38)
