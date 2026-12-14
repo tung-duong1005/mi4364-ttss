@@ -16,6 +16,13 @@ typedef struct {
     size_t byte_size;
 } ChunkMeta;
 
+typedef struct {
+    ChunkMeta *chunks;
+    uint32_t block_count;
+    uint8_t *bytes;
+    size_t byte_count;
+} EncodedPayload;
+
 // ============================================================================
 // 1. ĐỌC FILE VÀ XỬ LÝ HEADER LITTLE-ENDIAN
 // ============================================================================
@@ -94,20 +101,23 @@ static bool read_u64_le(FILE *file, uint64_t *value) {
     return true;
 }
 
-static bool write_header(FILE *file, uint64_t size, const uint64_t freq[BYTE_VALUES],
-                         uint32_t block_raw_size, uint32_t block_count,
-                         const ChunkMeta *chunks) {
+/** @brief Ghi header của file .huf rồi ghi các khối đã mã hóa theo thứ tự. */
+static bool write_archive(FILE *file, uint64_t size, const uint64_t freq[BYTE_VALUES],
+                          const EncodedPayload *payload) {
+    uint32_t block_raw_size = size > 0 ? DEFAULT_CHUNK_RAW_SIZE : 0;
     if (!write_u64_le(file, size)) return false;
     for (size_t i = 0; i < BYTE_VALUES; i++) {
         if (!write_u64_le(file, freq[i])) return false;
     }
     if (!write_u32_le(file, block_raw_size)) return false;
-    if (!write_u32_le(file, block_count)) return false;
+    if (!write_u32_le(file, payload->block_count)) return false;
 
-    for (uint32_t i = 0; i < block_count; i++) {
-        if (!write_u64_le(file, chunks[i].bit_length)) return false;
+    for (uint32_t i = 0; i < payload->block_count; i++) {
+        if (!write_u64_le(file, payload->chunks[i].bit_length)) return false;
     }
-    return true;
+
+    size_t count = payload->byte_count;
+    return count == 0 || fwrite(payload->bytes, 1, count, file) == count;
 }
 
 static bool read_header(FILE *file, uint64_t *size, uint64_t freq[BYTE_VALUES],
@@ -221,27 +231,35 @@ static bool read_exact_payload(FILE *file, size_t payload_bytes, uint8_t **paylo
 // 2. MÃ HÓA THEO KHỐI TRÊN RAM (TUẦN TỰ & SONG SONG PREFIX-SUM)
 // ============================================================================
 
-static bool measure_chunk_bits(const uint8_t *data, size_t raw_size,
-                               const HuffmanCode codes[BYTE_VALUES],
-                               uint64_t *bit_length_out) {
+/** @brief Xác định phạm vi khối i và đếm số bit cần để mã hóa khối đó. */
+static bool measure_chunk(const uint8_t *data, size_t size, const HuffmanCode codes[BYTE_VALUES],
+                          ChunkMeta *chunks, size_t i) {
+    ChunkMeta *chunk = &chunks[i];
+    chunk->raw_start = i * DEFAULT_CHUNK_RAW_SIZE;
+    size_t remaining = size - chunk->raw_start;
+    chunk->raw_size = remaining < DEFAULT_CHUNK_RAW_SIZE ? remaining : DEFAULT_CHUNK_RAW_SIZE;
+
+    const uint8_t *src = data + chunk->raw_start;
     uint64_t bits = 0;
-    for (size_t i = 0; i < raw_size; i++) {
-        uint16_t len = codes[data[i]].length;
-        if (len == 0 || len > 255) return false;
-        bits += len;
+    for (size_t j = 0; j < chunk->raw_size; j++) {
+        uint16_t length = codes[src[j]].length;
+        if (length == 0 || length > 255) return false;
+        bits += length;
     }
-    *bit_length_out = bits;
+    chunk->bit_length = bits;
     return true;
 }
 
-static void encode_chunk(const uint8_t *src, size_t raw_size,
-                         const HuffmanCode codes[BYTE_VALUES],
-                         uint8_t *dst) {
+/** @brief Ghi mã Huffman từ bit cao xuống bit thấp trong từng byte của khối. */
+static void encode_chunk(const uint8_t *data, const HuffmanCode codes[BYTE_VALUES],
+                         const ChunkMeta *chunk, uint8_t *payload) {
+    const uint8_t *src = data + chunk->raw_start;
+    uint8_t *dst = payload + chunk->byte_offset;
     uint8_t bit_buffer = 0;
     int bit_count = 0;
     size_t out_idx = 0;
 
-    for (size_t i = 0; i < raw_size; i++) {
+    for (size_t i = 0; i < chunk->raw_size; i++) {
         const HuffmanCode *code = &codes[src[i]];
         for (uint16_t j = 0; j < code->length; j++) {
             bit_buffer |= (uint8_t)(code->bits[j] << (7 - bit_count));
@@ -260,31 +278,26 @@ static void encode_chunk(const uint8_t *src, size_t raw_size,
     }
 }
 
+/**
+ * @brief Mã hóa các khối 64 KiB theo thứ tự của dữ liệu gốc.
+ *
+ * Hai chế độ dùng chung cách chia khối và tính vị trí ghi. OpenMP chỉ
+ * phân chia công việc ở bước đếm bit và bước mã hóa từng khối.
+ * @param[out] payload Bên gọi giải phóng cả hai mảng kể cả khi có lỗi.
+ */
 static bool build_encoded_payload(const uint8_t *data, size_t size,
                                   const HuffmanCode codes[BYTE_VALUES],
-                                  bool use_omp, int num_threads,
-                                  ChunkMeta **chunks_out, uint32_t *block_count_out,
-                                  uint8_t **payload_out, size_t *payload_bytes_out) {
-    *chunks_out = NULL;
-    *block_count_out = 0;
-    *payload_out = NULL;
-    *payload_bytes_out = 0;
-
+                                  bool use_omp, int num_threads, EncodedPayload *payload) {
+    *payload = (EncodedPayload){0};
     if (size == 0) return true;
 
-    uint64_t count_u64 = ((uint64_t)size - 1u) / DEFAULT_CHUNK_RAW_SIZE + 1u;
-    if (count_u64 > UINT32_MAX) return false;
-    size_t block_count = (size_t)count_u64;
+    size_t block_count = (size - 1) / DEFAULT_CHUNK_RAW_SIZE + 1;
+    if (block_count > UINT32_MAX) return false;
 
     ChunkMeta *chunks = calloc(block_count, sizeof(*chunks));
     if (!chunks) return false;
-
-    for (size_t i = 0; i < block_count; i++) {
-        size_t start = i * (size_t)DEFAULT_CHUNK_RAW_SIZE;
-        size_t rem = size - start;
-        chunks[i].raw_start = start;
-        chunks[i].raw_size = rem < DEFAULT_CHUNK_RAW_SIZE ? rem : DEFAULT_CHUNK_RAW_SIZE;
-    }
+    payload->chunks = chunks;
+    payload->block_count = (uint32_t)block_count;
 
     int threads = 1;
     if (use_omp && block_count > 1) {
@@ -292,70 +305,45 @@ static bool build_encoded_payload(const uint8_t *data, size_t size,
         if ((size_t)threads > block_count) threads = (int)block_count;
     }
 
-    // Bước 1: Đếm số bit chính xác của từng khối.
-    bool ok = true;
+    // 1. Đếm số bit của từng khối, kể cả khối cuối có thể ngắn hơn 64 KiB.
     if (threads > 1) {
+        bool ok = true;
         #pragma omp parallel for num_threads(threads) schedule(guided) reduction(&&:ok)
         for (size_t i = 0; i < block_count; i++) {
-            if (!measure_chunk_bits(data + chunks[i].raw_start, chunks[i].raw_size,
-                                    codes, &chunks[i].bit_length)) {
-                ok = false;
-            }
+            if (!measure_chunk(data, size, codes, chunks, i)) ok = false;
         }
+        if (!ok) return false;
     }
     else {
         for (size_t i = 0; i < block_count; i++) {
-            if (!measure_chunk_bits(data + chunks[i].raw_start, chunks[i].raw_size,
-                                    codes, &chunks[i].bit_length)) {
-                ok = false;
-                break;
-            }
+            if (!measure_chunk(data, size, codes, chunks, i)) return false;
         }
     }
 
-    if (!ok) {
-        free(chunks);
-        return false;
-    }
-
-    // Bước 2: Prefix-Sum tính vị trí byte bắt đầu (căn biên byte, không xung đột ghi).
-    size_t total_payload_bytes = 0;
+    // 2. Cộng dồn số byte sau khi làm tròn từng khối (prefix sum).
     for (size_t i = 0; i < block_count; i++) {
-        uint64_t byte_sz_u64 = (chunks[i].bit_length - 1u) / 8u + 1u;
-        if (byte_sz_u64 > SIZE_MAX || (size_t)byte_sz_u64 > SIZE_MAX - total_payload_bytes) {
-            free(chunks);
-            return false;
-        }
-        chunks[i].byte_offset = total_payload_bytes;
-        chunks[i].byte_size = (size_t)byte_sz_u64;
-        total_payload_bytes += (size_t)byte_sz_u64;
+        uint64_t bytes = (chunks[i].bit_length + 7) / 8;
+        if (bytes > SIZE_MAX - payload->byte_count) return false;
+        chunks[i].byte_offset = payload->byte_count;
+        chunks[i].byte_size = (size_t)bytes;
+        payload->byte_count += chunks[i].byte_size;
     }
 
-    uint8_t *payload = malloc(total_payload_bytes);
-    if (!payload) {
-        free(chunks);
-        return false;
-    }
+    payload->bytes = malloc(payload->byte_count);
+    if (!payload->bytes) return false;
 
-    // Bước 3: Mã hóa từng khối vào vùng byte tách biệt trong payload.
+    // 3. Mỗi khối ghi vào vùng byte riêng nên các luồng không ghi đè lên nhau.
     if (threads > 1) {
         #pragma omp parallel for num_threads(threads) schedule(guided)
         for (size_t i = 0; i < block_count; i++) {
-            encode_chunk(data + chunks[i].raw_start, chunks[i].raw_size,
-                         codes, payload + chunks[i].byte_offset);
+            encode_chunk(data, codes, &chunks[i], payload->bytes);
         }
     }
     else {
         for (size_t i = 0; i < block_count; i++) {
-            encode_chunk(data + chunks[i].raw_start, chunks[i].raw_size,
-                         codes, payload + chunks[i].byte_offset);
+            encode_chunk(data, codes, &chunks[i], payload->bytes);
         }
     }
-
-    *chunks_out = chunks;
-    *block_count_out = (uint32_t)block_count;
-    *payload_out = payload;
-    *payload_bytes_out = total_payload_bytes;
     return true;
 }
 
@@ -518,27 +506,18 @@ bool compress_file(const char *input_path, const char *output_path,
         free_huffman_tree(root);
     }
 
-    ChunkMeta *chunks = NULL;
-    uint32_t block_count = 0;
-    uint8_t *payload = NULL;
-    size_t payload_bytes = 0;
-    uint32_t block_raw_size = size > 0 ? DEFAULT_CHUNK_RAW_SIZE : 0u;
-
-    ok = build_encoded_payload(data, size, codes, use_omp, num_threads,
-                               &chunks, &block_count, &payload, &payload_bytes);
+    EncodedPayload payload;
+    ok = build_encoded_payload(data, size, codes, use_omp, num_threads, &payload);
     free(data);
-    if (!ok) return false;
 
-    FILE *output = fopen(output_path, "wb");
-    ok = output != NULL;
-    if (output) {
-        ok = write_header(output, (uint64_t)size, freq, block_raw_size, block_count, chunks)
-            && (payload_bytes == 0 || fwrite(payload, 1, payload_bytes, output) == payload_bytes);
-        if (fclose(output) != 0) ok = false;
+    if (ok) {
+        FILE *output = fopen(output_path, "wb");
+        ok = output && write_archive(output, size, freq, &payload);
+        if (output && fclose(output) != 0) ok = false;
     }
 
-    free(payload);
-    free(chunks);
+    free(payload.bytes);
+    free(payload.chunks);
     return ok;
 }
 
