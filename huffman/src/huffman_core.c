@@ -134,7 +134,7 @@ void count_freq_omp(const uint8_t *data, size_t size, uint64_t freq[256], int nu
     #pragma omp parallel num_threads(threads)
     {
         uint64_t local_freq[256] = {0};
-        #pragma omp for schedule(static)
+        #pragma omp for schedule(static) nowait
         for (size_t i = 0; i < size; i++) {
             local_freq[data[i]] += 1;
         }
